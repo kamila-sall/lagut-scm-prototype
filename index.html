@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lagut SCM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sidebar navigasi berbasis peran + area kerja; tabel dan kartu operasional, hijau merek Donat Kentang Lagut */
+:root{
+  --bg:#f4f7f3; --surface:#ffffff; --surface2:#ecf1eb; --fg:#15201a; --muted:#59685d; --line:#d8e0d6;
+  --accent:#1e7a3c; --accent-fg:#ffffff; --accent-soft:#dcefe1; --y:#d9a50f;
+  --warn:#9a6700; --warn-soft:#fbefd0; --bad:#b3261e; --bad-soft:#fbe0dd; --info:#245f8f; --info-soft:#dde9f4;
+  --display:"Space Grotesk",system-ui,sans-serif; --text:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1511; --surface:#16201a; --surface2:#1d2a22; --fg:#e5eee7; --muted:#9aab9f; --line:#2a392f;
+  --accent:#5cc784; --accent-fg:#0a1a0f; --accent-soft:#1d3a2a; --y:#e8c34a;
+  --warn:#e3b04b; --warn-soft:#3a2f14; --bad:#f2918a; --bad-soft:#3d1d1a; --info:#7db7e8; --info-soft:#1b3045; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1511; --surface:#16201a; --surface2:#1d2a22; --fg:#e5eee7; --muted:#9aab9f; --line:#2a392f;
+  --accent:#5cc784; --accent-fg:#0a1a0f; --accent-soft:#1d3a2a; --y:#e8c34a;
+  --warn:#e3b04b; --warn-soft:#3a2f14; --bad:#f2918a; --bad-soft:#3d1d1a; --info:#7db7e8; --info-soft:#1b3045; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--text);padding-block:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:22px} h2{font-size:16px} h3{font-size:14px}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+.muted{color:var(--muted)} .sm{font-size:12px} .num{font-variant-numeric:tabular-nums}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px;max-width:1280px;margin:0 auto;align-items:start}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;padding:14px}
+main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card>h2{margin-bottom:4px}
+.brand{display:flex;gap:10px;align-items:center}
+.brand b{font-family:var(--display);font-size:16px;display:block;line-height:1.1}
+.brand span{font-size:12px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.navb{background:none;border:0;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--fg)}
+.navb:hover{background:var(--surface2)}
+.navb.on{background:var(--accent);color:var(--accent-fg);font-weight:600}
+.who{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.who b{display:block}
+.ph{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}
+.ph p{color:var(--muted);max-width:70ch}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:7px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.navb:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill.ok{background:var(--accent-soft);color:var(--accent)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)} .pill.mut{background:var(--surface2);color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpi{background:var(--surface2);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.kpi small{color:var(--muted)} .kpi b{font-family:var(--display);font-size:22px;line-height:1.2}
+.tw{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;min-width:70px;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--accent)} .bar i.warn{background:var(--y)} .bar i.bad{background:var(--bad)}
+form.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin-top:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0;width:100%;color:var(--fg)}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:12px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;gap:4px;min-width:230px}
+ol.steps li{flex:1;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+ol.steps i{height:5px;border-radius:3px;background:var(--line);display:block}
+ol.steps li.done i{background:var(--accent)} ol.steps li.now i{background:var(--y)}
+ol.steps li.now{color:var(--fg);font-weight:500}
+.chart{width:100%;height:auto;display:block}
+.chart .gl{stroke:var(--line);stroke-width:1} .chart .lb{fill:var(--muted);font-size:11px} .chart .lb.strong{fill:var(--fg);font-weight:600}
+.chart .ln{fill:none;stroke-width:2.2;stroke-linejoin:round} .chart .a{stroke:var(--fg);opacity:.55} .chart .b{stroke:var(--accent)} .chart .c{stroke:var(--y)}
+.chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.alert{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;background:var(--surface2);flex-wrap:wrap}
+.alert+.alert{margin-top:8px}
+.list{display:flex;flex-direction:column}
+.login{max-width:430px;margin:6vh auto 0;display:flex;flex-direction:column;gap:14px}
+.demo{display:flex;flex-wrap:wrap;gap:6px}
+.note{background:var(--info-soft);color:var(--info);padding:8px 10px;border-radius:8px;font-size:12px}
+.err{background:var(--bad-soft);color:var(--bad);padding:8px 10px;border-radius:8px;font-size:12px}
+.chain{display:flex;gap:0;flex-wrap:wrap;margin-top:10px}
+.node{flex:1;min-width:110px;padding:8px 10px;background:var(--surface2);border-radius:8px;margin:0 3px 6px 0;font-size:12px}
+.node b{display:block;font-size:13px}
+.node.done{background:var(--accent-soft)} .node.now{outline:2px solid var(--y)}
+.pos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px}
+.item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.perm{text-align:center;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;z-index:20;max-width:calc(100% - 32px)}
+@media (max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr)} .side{position:static}
+  .nav{flex-direction:row;overflow-x:auto;padding-bottom:4px} .navb{white-space:nowrap}
+}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+html{color-scheme:light}body{margin:0}</style>
+</head>
+<body>
+
+
+<div id="app"></div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+/* ====== Data contoh (bukan data asli usaha) ====== */
+const BATCH=24, BATCH_DAY=15;
+const BAHAN=[
+ {id:'BB01',nama:'Tepung terigu',sat:'kg',harga:12000,bom:1.5,lead:2,ss:25,stok:120,sup:'S01'},
+ {id:'BB02',nama:'Tepung cakra',sat:'kg',harga:14000,bom:0.5,lead:2,ss:10,stok:40,sup:'S01'},
+ {id:'BB03',nama:'Kentang',sat:'kg',harga:16000,bom:1.2,lead:1,ss:20,stok:30,sup:'S02'},
+ {id:'BB04',nama:'Gula',sat:'kg',harga:17000,bom:0.3,lead:3,ss:6,stok:30,sup:'S01'},
+ {id:'BB05',nama:'Telur',sat:'kg',harga:28000,bom:0.4,lead:1,ss:5,stok:12,sup:'S01'},
+ {id:'BB06',nama:'Ragi',sat:'pak',harga:55000,bom:0.1,lead:3,ss:2,stok:3,sup:'S01'},
+ {id:'BB07',nama:'Topping meses',sat:'kg',harga:38000,bom:0.25,lead:3,ss:4,stok:22,sup:'S03'},
+ {id:'BB08',nama:'Glaze cokelat',sat:'kg',harga:42000,bom:0.3,lead:3,ss:5,stok:20,sup:'S03'},
+ {id:'BB09',nama:'Boks kemasan',sat:'pcs',harga:1500,bom:12,lead:4,ss:90,stok:900,sup:'S04'}
+];
+const HIST=[312,298,345,360,330,305,342,388,352,318,326,371,395,340];
+const WD=[2400,2520,2350,2600,2480,2550,2450,2500], WO=[190,205,185,215,195,210,190,205];
+const OUTLETS=['Outlet 1','Outlet 2','Outlet 3'];
+const VARIAN=[{n:'Gula halus',h:3000},{n:'Meses',h:4000},{n:'Cokelat keju',h:5000},{n:'Glaze cokelat',h:4500}];
+const ROLES={admin:'Admin',owner:'Owner (Manajer)',gudang:'Staf Gudang & Distribusi',outlet:'Karyawan Outlet (Produksi & Kasir)',pemasok:'Pemasok'};
+const MODS=[{k:'dashboard',t:'Dashboard'},{k:'pemasok',t:'Pemasok'},{k:'pengadaan',t:'Pengadaan'},{k:'persediaan',t:'Persediaan'},{k:'distribusi',t:'Distribusi'},{k:'perencanaan',t:'Perencanaan'},{k:'produksi',t:'Produksi & POS'},{k:'pengguna',t:'Pengguna & Akses'},{k:'log',t:'Log aktivitas'}];
+/* C=buat R=lihat U=ubah D=hapus */
+const RBAC={
+ dashboard:{admin:'R',owner:'R',gudang:'R',outlet:'',pemasok:''},
+ pemasok:{admin:'CRUD',owner:'RU',gudang:'R',outlet:'',pemasok:''},
+ pengadaan:{admin:'R',owner:'RU',gudang:'CRU',outlet:'',pemasok:'RU'},
+ persediaan:{admin:'R',owner:'R',gudang:'CRU',outlet:'R',pemasok:'RU'},
+ distribusi:{admin:'R',owner:'R',gudang:'CRU',outlet:'CRU',pemasok:''},
+ perencanaan:{admin:'R',owner:'CRU',gudang:'R',outlet:'R',pemasok:''},
+ produksi:{admin:'R',owner:'R',gudang:'',outlet:'CRU',pemasok:''},
+ pengguna:{admin:'CRUD',owner:'',gudang:'',outlet:'',pemasok:''},
+ log:{admin:'R',owner:'R',gudang:'',outlet:'',pemasok:''}
+};
+const S={user:null,role:null,page:'dashboard',step:'cred',pend:null,fails:0,
+ sup:[
+  {id:'S01',nama:'Grosir Sembako Mitra',item:'Tepung, gula, telur, ragi',k:85,h:80,t:92,l:80},
+  {id:'S02',nama:'Tani Kentang Lokal',item:'Kentang',k:90,h:75,t:70,l:80},
+  {id:'S03',nama:'Supplier Topping & Glaze',item:'Meses, glaze',k:80,h:85,t:85,l:75},
+  {id:'S04',nama:'Percetakan Kemasan',item:'Boks donat',k:75,h:90,t:60,l:70}],
+ pr:[
+  {id:'PR-2612-001',sup:'S02',tgl:'05 Des 2026',status:0,po:null,items:[{b:'BB03',q:60}]},
+  {id:'PR-2612-002',sup:'S01',tgl:'03 Des 2026',status:2,po:'PO-2612-011',items:[{b:'BB06',q:5},{b:'BB05',q:20}]},
+  {id:'PR-2611-009',sup:'S04',tgl:'28 Nov 2026',status:3,po:'PO-2611-008',items:[{b:'BB09',q:600}]}],
+ reqs:[
+  {id:'RQ-0612-01',outlet:'Outlet 1',jenis:'Mingguan',tgl:'01 Des',status:2,items:[{b:'BB01',minta:40,kirim:40,terima:40},{b:'BB03',minta:30,kirim:30,terima:30}]},
+  {id:'RQ-0612-02',outlet:'Outlet 2',jenis:'Mingguan',tgl:'01 Des',status:2,items:[{b:'BB01',minta:40,kirim:40,terima:38}]},
+  {id:'RQ-0612-03',outlet:'Outlet 1',jenis:'Reguler',tgl:'06 Des',status:0,items:[{b:'BB08',minta:5,kirim:null,terima:null}]},
+  {id:'RQ-0612-04',outlet:'Outlet 1',jenis:'Mingguan',tgl:'06 Des',status:1,items:[{b:'BB02',minta:15,kirim:15,terima:null}]}],
+ users:[
+  {id:'admin.lagut',nama:'Admin Sistem',role:'admin',aktif:true,mfa:true},
+  {id:'owner.lagut',nama:'Owner',role:'owner',aktif:true,mfa:true},
+  {id:'gudang.pusat',nama:'Staf Gudang',role:'gudang',aktif:true,mfa:false},
+  {id:'outlet.a1',nama:'Karyawan Outlet 1',role:'outlet',aktif:true,mfa:false,outlet:'Outlet 1'},
+  {id:'pemasok.kentang',nama:'Tani Kentang Lokal',role:'pemasok',aktif:true,mfa:true,sup:'S02'}],
+ logs:[
+  {t:'05 Des 16.42.10',u:'gudang.pusat',r:'Staf Gudang & Distribusi',a:'Membuat PR-2612-001 (Kentang 60 kg)'},
+  {t:'05 Des 09.15.03',u:'owner.lagut',r:'Owner (Manajer)',a:'Login berhasil (OTP terverifikasi)'},
+  {t:'04 Des 20.01.44',u:'outlet.a1',r:'Karyawan Outlet (Produksi & Kasir)',a:'Mencatat produksi 12 adonan'}],
+ etalase:26,jam:'pagi',sales:{qty:0,rev:0},cart:{},transfers:[],
+ alpha:0.4,hor:7,vmi:{BB03:true,BB05:false},abc:'all',track:'RQ-0612-04',logq:''};
+const PW='demo123', OTP='482913';
+
+/* ====== Utilitas ====== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:1}).format(n);
+const rp=n=>'Rp '+new Intl.NumberFormat('id-ID').format(Math.round(n));
+const can=(m,x)=>!!S.role&&RBAC[m][S.role].includes(x);
+const bhn=id=>BAHAN.find(b=>b.id===id);
+const supOf=id=>S.sup.find(s=>s.id===id);
+const pakai=b=>b.bom*BATCH_DAY;
+const rop=b=>Math.ceil(pakai(b)*b.lead+b.ss);
+const score=s=>.35*s.k+.25*s.h+.25*s.t+.15*s.l;
+const lowStock=()=>BAHAN.filter(b=>b.stok<=rop(b));
+const now=()=>new Date().toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(',','');
+const log=a=>S.logs.unshift({t:now(),u:S.user.id,r:ROLES[S.role],a});
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},2800)}
+function abcMap(){
+  const a=BAHAN.map(b=>({id:b.id,v:pakai(b)*b.harga})).sort((x,y)=>y.v-x.v);
+  const tot=a.reduce((s,x)=>s+x.v,0);let c=0;const m={};
+  a.forEach(x=>{c+=x.v;m[x.id]={k:c/tot<=0.8?'A':c/tot<=0.95?'B':'C',share:x.v/tot}});
+  return m;
+}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const cv=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))/m};
+const bullwhip=()=>cv(WO)/cv(WD);
+function es(al){const f=[HIST[0]];for(let i=1;i<=HIST.length;i++)f.push(al*HIST[i-1]+(1-al)*f[i-1]);return f}
+function ma(){const f=[];for(let i=0;i<=HIST.length;i++)f.push(i<3?null:(HIST[i-1]+HIST[i-2]+HIST[i-3])/3);return f}
+function mape(f){let s=0,n=0;for(let i=3;i<HIST.length;i++){s+=Math.abs(HIST[i]-f[i])/HIST[i];n++}return s/n*100}
+const daysSupply=()=>BAHAN.reduce((s,b)=>s+b.stok*b.harga,0)/BAHAN.reduce((s,b)=>s+pakai(b)*b.harga,0);
+const selisihN=()=>S.reqs.filter(r=>r.status===2&&r.items.some(i=>i.kirim!==i.terima)).length;
+function reliab(){const d=S.reqs.filter(r=>r.status===2);const ok=d.filter(r=>r.items.every(i=>i.kirim===i.terima)).length;return (17+ok)/(18+d.length)*100}
+const steps=(l,cur)=>`<ol class="steps">${l.map((x,i)=>`<li class="${i<cur?'done':i===cur?'now':''}"><i></i><span>${x}</span></li>`).join('')}</ol>`;
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+const hdr=(t,d)=>`<header class="ph"><h1>${t}</h1><p>${d}</p></header>`;
+function chart(o){
+  const W=640,H=250,L=42,R=14,T=14,B=28,n=o.labels.length;
+  const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(H-T-B)*(1-(v-o.min)/(o.max-o.min));
+  let g='';
+  for(let k=0;k<=5;k++){const v=o.min+(o.max-o.min)*k/5;g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="lb" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+  o.labels.forEach((l,i)=>{if(i%o.every===0||i===n-1)g+=`<text class="lb" x="${X(i)}" y="${H-8}" text-anchor="middle">${l}</text>`});
+  o.series.forEach(s=>{let d='',pen=false;s.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});g+=`<path d="${d}" class="ln ${s.cls}" ${s.dash?'stroke-dasharray="5 4"':''}/>`});
+  if(o.mark!=null){const v=o.series[o.markS].v[o.mark];g+=`<circle cx="${X(o.mark)}" cy="${Y(v)}" r="5" class="dot"/><text class="lb strong" x="${X(o.mark)-9}" y="${Y(v)-10}" text-anchor="end">${Math.round(v)}</text>`}
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${o.aria}">${g}</svg>`;
+}
+
+/* ====== Halaman ====== */
+const PAGES={
+dashboard(){
+  const low=lowStock(),bw=bullwhip(),dos=daysSupply(),rel=reliab();
+  const K=[
+   {n:'Reliability',s:'Kirim sama dengan terima',v:fmt(rel)+'%',t:'target ≥ 95%',ok:rel>=95},
+   {n:'Responsiveness',s:'Siklus request sampai terima',v:'1,6 hari',t:'target ≤ 2 hari',ok:true},
+   {n:'Agility',s:'Respons permintaan mendadak',v:'3 jam',t:'target ≤ 4 jam',ok:true},
+   {n:'Cost',s:'Biaya rantai pasok / penjualan',v:'31%',t:'target ≤ 30%',ok:false},
+   {n:'Asset',s:'Hari persediaan bahan',v:fmt(dos)+' hari',t:'target 3–7 hari',ok:dos>=3&&dos<=7}];
+  const W=[];
+  if(low.length)W.push({s:'bad',t:`${low.length} bahan di bawah reorder point`,d:low.map(b=>b.nama).join(', '),p:'pengadaan'});
+  const out=S.pr.filter(p=>p.status===2).length;
+  if(out)W.push({s:'info',t:`${out} PO sedang dikirim pemasok`,d:'Belum diterima gudang',p:'pengadaan'});
+  if(selisihN())W.push({s:'warn',t:`${selisihN()} pengiriman dengan selisih kirim–terima`,d:'Periksa penghitungan di outlet',p:'distribusi'});
+  if(bw>1.5)W.push({s:'warn',t:'Bullwhip effect '+bw.toFixed(2).replace('.',','),d:'Variasi pesanan bahan lebih besar dari variasi penjualan',p:'perencanaan'});
+  const ls=S.sup.filter(s=>score(s)<75);
+  if(ls.length)W.push({s:'warn',t:'Skor pemasok di bawah 75',d:ls.map(s=>s.nama).join(', '),p:'pemasok'});
+  if(S.etalase<=20)W.push({s:S.etalase===0?'bad':'warn',t:'Donat etalase menipis',d:S.etalase+' donat tersisa',p:'produksi'});
+  const idx=a=>a.map(x=>x/mean(a)*100);
+  const R=[['Salah hitung / salah input stok (human error)',4,3,'Pencatatan terima di sistem dan perbandingan kirim–terima'],
+   ['Kentang terlambat atau turun kualitas',3,4,'Evaluasi pemasok, VMI, pemasok cadangan'],
+   ['Donat habis setelah pukul 17.00',4,3,'Notifikasi saran produksi dan transfer antaroutlet'],
+   ['POS dan stok tidak sinkron',2,4,'Stok donat berkurang otomatis dari transaksi POS'],
+   ['Sistem atau jaringan gagal saat jam sibuk',2,3,'Mode catat offline, cadangan data harian']];
+  return hdr('Dashboard kinerja & risiko','Indikator SCOR, bullwhip effect, dan peringatan dini. Angka Cost, Responsiveness, dan Agility adalah data contoh; sisanya dihitung dari data yang ada di prototipe.')+
+  `<div class="card"><h2>Kinerja SCOR</h2><div class="grid" style="margin-top:10px">${K.map(k=>`<div class="kpi"><small>${k.n}</small><b class="num">${k.v}</b><small>${k.s}</small><div class="row" style="margin-top:4px">${pill(k.ok?'ok':'warn',k.ok?'Sesuai target':'Perlu perhatian')}<small>${k.t}</small></div></div>`).join('')}</div></div>
+  <div class="grid2">
+   <div class="card"><h2>Peringatan dini</h2>${W.length?W.map(w=>`<div class="alert"><div><b>${w.t}</b><div class="sm muted">${w.d}</div></div><div class="row">${pill(w.s,w.s==='bad'?'Kritis':w.s==='warn'?'Waspada':'Info')}${can(w.p,'R')?`<button class="btn sm" data-a="nav" data-p="${w.p}">Buka</button>`:''}</div></div>`).join(''):'<p class="muted" style="margin-top:8px">Tidak ada peringatan aktif.</p>'}</div>
+   <div class="card"><h2>Bullwhip effect</h2><p class="muted sm">Rasio variasi pesanan bahan terhadap variasi penjualan donat (CV pesanan ÷ CV penjualan), 8 minggu. Di atas 1,5 berarti pesanan terlalu naik-turun.</p>
+    <div class="row" style="margin:8px 0"><b class="num" style="font-family:var(--display);font-size:24px">${bw.toFixed(2).replace('.',',')}</b>${pill(bw>1.5?'warn':'ok',bw>1.5?'Terindikasi bullwhip':'Terkendali')}</div>
+    ${chart({labels:['M1','M2','M3','M4','M5','M6','M7','M8'],every:1,min:90,max:110,aria:'Indeks penjualan dan pesanan bahan per minggu',series:[{v:idx(WD),cls:'a'},{v:idx(WO),cls:'b'}]})}
+    <div class="legend"><span style="--c:var(--fg)">Penjualan donat (indeks)</span><span style="--c:var(--accent)">Pesanan bahan (indeks)</span></div></div>
+  </div>
+  <div class="card"><h2>Register risiko (ISO 31000)</h2><div class="tw"><table><thead><tr><th>Risiko</th><th class="r">Kemungkinan</th><th class="r">Dampak</th><th class="r">Skor</th><th>Mitigasi lewat sistem</th></tr></thead><tbody>
+   ${R.map(r=>{const sc=r[1]*r[2];return `<tr><td>${r[0]}</td><td class="r num">${r[1]}</td><td class="r num">${r[2]}</td><td class="r">${pill(sc>=12?'bad':sc>=8?'warn':'ok',sc)}</td><td>${r[3]}</td></tr>`}).join('')}</tbody></table></div></div>`;
+},
+pemasok(){
+  const rows=[...S.sup].sort((a,b)=>score(b)-score(a));
+  const lvl=v=>v>=85?['ok','Preferred']:v>=75?['info','Disetujui']:v>=65?['warn','Bersyarat']:['bad','Tidak lolos'];
+  return hdr('Pemasok','Data pemasok, evaluasi dengan bobot kriteria, dan peringkat seleksi.')+
+  `<div class="card"><h2>Peringkat pemasok</h2><p class="muted sm">Bobot: kualitas 35%, harga 25%, ketepatan kirim 25%, layanan 15%. Skor 85+ Preferred, 75–84 Disetujui, 65–74 Bersyarat.</p>
+  <div class="tw"><table><thead><tr><th>#</th><th>Pemasok</th><th>Memasok</th><th class="r">Kualitas</th><th class="r">Harga</th><th class="r">Tepat waktu</th><th class="r">Layanan</th><th>Skor</th><th>Status</th></tr></thead><tbody>
+  ${rows.map((s,i)=>{const v=score(s),l=lvl(v);return `<tr><td>${i+1}</td><td><b>${esc(s.nama)}</b><div class="sm muted">${s.id}</div></td><td>${esc(s.item)}</td><td class="r num">${s.k}</td><td class="r num">${s.h}</td><td class="r num">${s.t}</td><td class="r num">${s.l}</td><td class="num"><b>${v.toFixed(1).replace('.',',')}</b><div class="bar"><i style="width:${v}%"></i></div></td><td>${pill(l[0],l[1])}</td></tr>`}).join('')}</tbody></table></div></div>
+  ${can('pemasok','U')?`<div class="card"><h2>Evaluasi pemasok</h2><p class="muted sm">Geser nilai 0–100 untuk tiap kriteria, skor dihitung langsung.</p>
+  <form class="f" data-f="evaluasi"><label>Pemasok<select name="s" data-c="evsel">${S.sup.map(s=>`<option value="${s.id}">${esc(s.nama)}</option>`).join('')}</select></label>
+   ${[['k','Kualitas'],['h','Harga'],['t','Tepat waktu'],['l','Layanan']].map(x=>`<label>${x[1]}: <b id="o-${x[0]}">${S.sup[0][x[0]]}</b><input type="range" min="0" max="100" name="${x[0]}" value="${S.sup[0][x[0]]}" data-out="o-${x[0]}"></label>`).join('')}
+   <div><div class="sm muted">Skor akhir</div><b id="evscore" class="num" style="font-family:var(--display);font-size:22px">${score(S.sup[0]).toFixed(1).replace('.',',')}</b></div>
+   <button class="btn primary" type="submit">Simpan evaluasi</button></form></div>`:''}
+  ${can('pemasok','C')?`<div class="card"><h2>Tambah pemasok</h2><form class="f" data-f="addsup"><label>Nama pemasok<input name="n" required></label><label>Memasok<input name="i" required placeholder="mis. minyak goreng"></label><button class="btn primary" type="submit">Tambah</button></form><p class="muted sm" style="margin-top:6px">Pemasok baru mulai dengan nilai 70 di semua kriteria sampai dievaluasi.</p></div>`:''}`;
+},
+pengadaan(){
+  const mine=S.role==='pemasok'?S.pr.filter(p=>p.sup===S.user.sup):S.pr;
+  const sug=lowStock().map(b=>({b,q:Math.ceil(Math.max(0,2*rop(b)-b.stok))}));
+  const open=id=>S.pr.some(p=>p.status<3&&p.items.some(i=>i.b===id));
+  const lb=['Menunggu persetujuan','PO terbit','Dikirim','Diterima'];
+  const act=p=>{
+    if(p.status===0)return S.role==='owner'?`<button class="btn sm primary" data-a="adv" data-id="${p.id}">Setujui & terbitkan PO</button>`:pill('mut','Menunggu Owner');
+    if(p.status===1)return S.role==='pemasok'?`<button class="btn sm primary" data-a="adv" data-id="${p.id}">Konfirmasi pengiriman</button>`:pill('mut','Menunggu pemasok');
+    if(p.status===2)return S.role==='gudang'?`<button class="btn sm primary" data-a="adv" data-id="${p.id}">Terima barang</button>`:pill('mut','Menunggu gudang');
+    return pill('ok','Selesai');};
+  return hdr('Pengadaan','Alur permintaan pembelian (PR) sampai pesanan pembelian (PO) dan penerimaan barang. Tiap langkah hanya bisa dijalankan oleh perannya.')+
+  (S.role!=='pemasok'?`<div class="card"><h2>Saran pembelian</h2><p class="muted sm">Bahan yang stoknya sudah di bawah reorder point. Jumlah saran mengisi stok sampai 2 kali reorder point.</p>
+   ${sug.length?`<div class="list" style="margin-top:8px">${sug.map(x=>`<div class="alert"><div><b>${x.b.nama}</b><div class="sm muted">Stok ${fmt(x.b.stok)} ${x.b.sat}, reorder point ${rop(x.b)} · pemasok ${esc(supOf(x.b.sup).nama)}</div></div><div class="row"><b class="num">${x.q} ${x.b.sat}</b>${can('pengadaan','C')?(open(x.b.id)?pill('mut','PR sudah ada'):`<button class="btn sm primary" data-a="mkpr" data-b="${x.b.id}" data-q="${x.q}">Buat PR</button>`):''}</div></div>`).join('')}</div>`:'<p class="muted" style="margin-top:8px">Semua stok di atas reorder point.</p>'}</div>`:'')+
+  `<div class="card"><h2>Permintaan & pesanan pembelian</h2><div class="tw"><table><thead><tr><th>PR / PO</th><th>Pemasok</th><th>Barang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+  ${mine.map(p=>`<tr><td><b>${p.id}</b><div class="sm muted">${p.po||'PO belum terbit'} · ${p.tgl}</div></td><td>${esc(supOf(p.sup).nama)}</td><td>${p.items.map(i=>`${bhn(i.b).nama} ${i.q} ${bhn(i.b).sat}`).join('<br>')}</td><td>${steps(lb,p.status===3?4:p.status)}</td><td>${act(p)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Belum ada pesanan.</td></tr>'}</tbody></table></div></div>`;
+},
+persediaan(){
+  const m=abcMap();
+  let items=BAHAN.filter(b=>S.abc==='all'||m[b.id].k===S.abc);
+  if(S.role==='pemasok')items=BAHAN.filter(b=>S.vmi[b.id]&&b.sup===S.user.sup);
+  const st=b=>b.stok<=b.ss?['bad','Kritis']:b.stok<=rop(b)?['warn','Pesan sekarang']:['ok','Aman'];
+  return hdr('Persediaan & gudang','Stok bahan (gudang dan outlet), klasifikasi ABC, safety stock, reorder point, serta penerimaan dan pengeluaran barang.')+
+  `<div class="card"><h2>${S.role==='pemasok'?'Stok yang Anda kelola (VMI)':'Stok bahan'}</h2>
+  <p class="muted sm">Reorder point = pemakaian harian × lead time + safety stock. Kelas A: sekitar 80% nilai pemakaian, dikontrol paling ketat. B: 15% berikutnya. C: sisanya.</p>
+  ${S.role!=='pemasok'?`<div class="chips">${['all','A','B','C'].map(k=>`<button class="chip ${S.abc===k?'on':''}" data-a="abc" data-k="${k}">${k==='all'?'Semua':'Kelas '+k}</button>`).join('')}</div>`:''}
+  <div class="tw"><table><thead><tr><th>Bahan</th><th>ABC</th><th class="r">Stok</th><th class="r">Pakai/hari</th><th class="r">Lead time</th><th class="r">Safety stock</th><th class="r">Reorder point</th><th>Status</th></tr></thead><tbody>
+  ${items.map(b=>{const s=st(b),w=Math.min(100,b.stok/(rop(b)*2)*100);return `<tr><td><b>${b.nama}</b><div class="sm muted">${b.id} · ${rp(b.harga)}/${b.sat}</div></td><td>${pill(m[b.id].k==='A'?'bad':m[b.id].k==='B'?'warn':'mut',m[b.id].k)}</td><td class="r num"><b>${fmt(b.stok)}</b> ${b.sat}<div class="bar"><i class="${s[0]==='ok'?'':s[0]}" style="width:${w}%"></i></div></td><td class="r num">${fmt(pakai(b))}</td><td class="r num">${b.lead} hr</td><td class="r num">${b.ss}</td><td class="r num">${rop(b)}</td><td>${pill(s[0],s[1])}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Belum ada bahan yang dikelola lewat VMI untuk Anda.</td></tr>'}</tbody></table></div></div>
+  ${can('persediaan','C')&&S.role!=='pemasok'?`<div class="card"><h2>Penerimaan & pengeluaran barang</h2><form class="f" data-f="mutasi"><label>Bahan<select name="b">${BAHAN.map(b=>`<option value="${b.id}">${b.nama}</option>`).join('')}</select></label><label>Jenis<select name="j"><option value="in">Penerimaan</option><option value="out">Pengeluaran</option></select></label><label>Jumlah<input type="number" name="q" min="0.1" step="any" required></label><label>Catatan<input name="c" placeholder="mis. rusak, retur"></label><button class="btn primary" type="submit">Catat</button></form></div>`:''}
+  <div class="card"><h2>Vendor Managed Inventory (VMI)</h2><p class="muted sm">Pemasok memantau stok bahan tertentu dan mengisi ulang sendiri. Cocok untuk bahan cepat rusak seperti kentang dan telur.</p>
+  <div class="list" style="margin-top:8px">${['BB03','BB05'].map(id=>{const b=bhn(id),q=Math.ceil(Math.max(0,2*rop(b)-b.stok));return `<div class="alert"><div><b>${b.nama}</b> · ${esc(supOf(b.sup).nama)}<div class="sm muted">${S.vmi[id]?`VMI aktif. Level maksimum ${2*rop(b)} ${b.sat}, saran isi ulang ${q} ${b.sat}.`:'VMI belum aktif.'}</div></div><div class="row">${pill(S.vmi[id]?'ok':'mut',S.vmi[id]?'Aktif':'Nonaktif')}${S.role==='gudang'?`<button class="btn sm" data-a="vmi" data-b="${id}">${S.vmi[id]?'Nonaktifkan':'Aktifkan'}</button>`:''}${S.role==='pemasok'&&S.vmi[id]&&b.sup===S.user.sup&&q>0?`<button class="btn sm primary" data-a="vmifill" data-b="${id}" data-q="${q}">Isi ulang ${q} ${b.sat}</button>`:''}</div></div>`}).join('')}</div></div>`;
+},
+distribusi(){
+  const mine=S.role==='outlet'?S.reqs.filter(r=>r.outlet===S.user.outlet):S.reqs;
+  const tr=S.reqs.find(r=>r.id===S.track)||mine[0];
+  const lb=['Diminta','Dikirim gudang','Diterima outlet'];
+  const act=r=>{
+    if(r.status===0)return S.role==='gudang'?`<button class="btn sm primary" data-a="kirim" data-id="${r.id}">Siapkan & kirim</button>`:pill('mut','Menunggu gudang');
+    if(r.status===1)return S.role==='outlet'?`<div class="row">${r.items.map((i,n)=>`<input type="number" id="tr-${r.id}-${n}" value="${i.kirim}" min="0" step="any" style="width:80px" aria-label="Jumlah diterima ${bhn(i.b).nama}">`).join('')}<button class="btn sm primary" data-a="terima" data-id="${r.id}">Konfirmasi terima</button></div>`:pill('mut','Dalam pengiriman');
+    return r.items.some(i=>i.kirim!==i.terima)?pill('warn','Ada selisih'):pill('ok','Sesuai');};
+  const chain=t=>{if(!t)return'';const s=t.status;
+    const N=[['Pemasok','Bahan dikirim ke gudang',2],['Gudang pusat','Stok dicatat & disiapkan',s>=0?2:0],['Pengiriman',s===1?'Sedang dikirim':s>=2?'Sampai':'Belum dikirim',s===1?1:s>=2?2:0],['Outlet',s>=2?'Diterima & dicatat':'Menunggu',s>=2?2:0],['Pelanggan',s>=2?'Donat dijual via POS':'Belum',s>=2?1:0]];
+    return `<div class="chain">${N.map(n=>`<div class="node ${n[2]===2?'done':n[2]===1?'now':''}"><b>${n[0]}</b>${n[1]}</div>`).join('')}</div>`};
+  return hdr('Distribusi & pelacakan','Request bahan mingguan dan reguler dari outlet, pengiriman gudang, dan perbandingan jumlah kirim dengan jumlah terima.')+
+  `<div class="card"><h2>Pelacakan ${tr?tr.id:''}</h2><p class="muted sm">Dari pemasok sampai pelanggan akhir. Pilih request di tabel dengan tombol Lacak.</p>${chain(tr)}</div>
+  ${can('distribusi','C')&&S.role==='outlet'?`<div class="card"><h2>Buat request bahan</h2><form class="f" data-f="newreq"><label>Jenis<select name="j"><option>Reguler</option><option>Mingguan</option></select></label><label>Bahan<select name="b">${BAHAN.map(b=>`<option value="${b.id}">${b.nama}</option>`).join('')}</select></label><label>Jumlah<input type="number" name="q" min="0.1" step="any" required></label><button class="btn primary" type="submit">Kirim request</button></form></div>`:''}
+  <div class="card"><h2>Request & pengiriman</h2><div class="tw"><table><thead><tr><th>Request</th><th>Bahan: diminta → kirim → terima</th><th>Status</th><th>Aksi</th><th></th></tr></thead><tbody>
+  ${mine.map(r=>`<tr><td><b>${r.id}</b><div class="sm muted">${r.outlet} · ${r.jenis} · ${r.tgl}</div></td><td>${r.items.map(i=>{const d=i.terima!=null&&i.kirim!==i.terima;return `${bhn(i.b).nama}: <span class="num">${i.minta} → ${i.kirim??'–'} → ${i.terima??'–'}</span> ${bhn(i.b).sat}${d?` ${pill('warn','selisih '+fmt(i.kirim-i.terima))}`:''}`}).join('<br>')}</td><td>${steps(lb,r.status===2?3:r.status)}</td><td>${act(r)}</td><td><button class="btn sm" data-a="track" data-id="${r.id}">Lacak</button></td></tr>`).join('')}</tbody></table></div></div>`;
+},
+perencanaan(){
+  const f=es(S.alpha),m=ma(),fc=f[HIST.length],eM=mape(f),mM=mape(m);
+  const batches=Math.ceil(fc/BATCH);
+  const lab=HIST.map((_,i)=>'H'+(i+1)).concat(['Besok']);
+  const rows=BAHAN.map(b=>{const g=b.bom*batches*S.hor,net=Math.max(0,Math.ceil(g+b.ss-b.stok));return{b,g,net}});
+  const share=[.4,.35,.25];
+  return hdr('Perencanaan permintaan & kebutuhan bahan','Peramalan penjualan donat, target adonan, perencanaan kebutuhan material (MRP), dan rencana distribusi.')+
+  `<div class="card"><h2>Peramalan penjualan harian</h2><p class="muted sm">Data 14 hari terakhir (donat terjual semua outlet, data contoh). Exponential smoothing dibandingkan dengan moving average 3 hari.</p>
+  <div class="row" style="margin-top:8px"><label style="min-width:220px">Alfa: <b id="o-al">${S.alpha}</b><input type="range" min="0.1" max="0.9" step="0.1" value="${S.alpha}" data-c="alpha" data-out="o-al" ${can('perencanaan','U')?'':'disabled'}></label>
+   <label style="min-width:160px">Horizon MRP<select data-c="hor">${[3,7,14].map(x=>`<option value="${x}" ${S.hor===x?'selected':''}>${x} hari</option>`).join('')}</select></label></div>
+  ${chart({labels:lab,every:2,min:280,max:420,aria:'Penjualan aktual, exponential smoothing, dan moving average',series:[{v:HIST.concat([null]),cls:'a'},{v:f,cls:'b'},{v:m,cls:'c',dash:true}],mark:HIST.length,markS:1})}
+  <div class="legend"><span style="--c:var(--fg)">Aktual</span><span style="--c:var(--accent)">Exponential smoothing (α ${S.alpha})</span><span style="--c:var(--y)">Moving average 3 hari</span></div>
+  <div class="grid" style="margin-top:12px"><div class="kpi"><small>MAPE exponential smoothing</small><b class="num">${eM.toFixed(1).replace('.',',')}%</b></div><div class="kpi"><small>MAPE moving average</small><b class="num">${mM.toFixed(1).replace('.',',')}%</b></div><div class="kpi"><small>Ramalan penjualan besok</small><b class="num">${Math.round(fc)} donat</b></div><div class="kpi"><small>Target adonan (1 adonan = ${BATCH} donat)</small><b class="num">${batches} adonan</b><small>Putuskan sebelum pukul 17.00</small></div></div></div>
+  <div class="card"><h2>MRP kebutuhan bahan ${S.hor} hari</h2><p class="muted sm">Kebutuhan = target adonan × resep per adonan × ${S.hor} hari. Kebutuhan bersih = kebutuhan + safety stock − stok.</p>
+  <div class="tw"><table><thead><tr><th>Bahan</th><th class="r">Resep/adonan</th><th class="r">Kebutuhan</th><th class="r">Stok</th><th class="r">Safety stock</th><th class="r">Kebutuhan bersih</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${x.b.nama}</td><td class="r num">${x.b.bom} ${x.b.sat}</td><td class="r num">${fmt(x.g)} ${x.b.sat}</td><td class="r num">${fmt(x.b.stok)}</td><td class="r num">${x.b.ss}</td><td class="r num">${x.net>0?`<b>${x.net} ${x.b.sat}</b>`:pill('ok','Cukup')}</td></tr>`).join('')}</tbody></table></div>
+  ${can('perencanaan','C')?`<div style="margin-top:10px"><button class="btn primary" data-a="mkprmrp">Buat PR dari kebutuhan bersih</button></div>`:''}</div>
+  <div class="card"><h2>Rencana distribusi mingguan</h2><p class="muted sm">Pembagian bahan ke outlet menurut porsi penjualan (data contoh).</p><div class="tw"><table><thead><tr><th>Outlet</th><th class="r">Porsi</th><th class="r">Donat / minggu</th><th class="r">Tepung terigu</th><th class="r">Kentang</th></tr></thead><tbody>
+  ${OUTLETS.map((o,i)=>{const d=fc*7*share[i];return `<tr><td>${o}</td><td class="r num">${share[i]*100}%</td><td class="r num">${Math.round(d)}</td><td class="r num">${fmt(d/BATCH*1.5)} kg</td><td class="r num">${fmt(d/BATCH*1.2)} kg</td></tr>`}).join('')}</tbody></table></div></div>`;
+},
+produksi(){
+  const tot=Object.entries(S.cart).reduce((s,[i,q])=>s+q*VARIAN[i].h,0),qn=Object.values(S.cart).reduce((s,q)=>s+q,0);
+  const pre=S.jam==='pagi';
+  const warn=S.etalase<=20?`<div class="alert" style="background:var(--warn-soft)"><div><b>${S.etalase===0?'Donat polos habis':'Donat polos menipis: '+S.etalase}</b><div class="sm">${pre?`Saran produksi: buat ${Math.max(1,Math.ceil((40-S.etalase)/BATCH))} adonan tambahan sebelum pukul 17.00.`:'Sudah lewat pukul 17.00. Saran: minta donat matang dari outlet terdekat.'}</div></div>${pre?'':`<button class="btn sm primary" data-a="transfer">Catat permintaan transfer</button>`}</div>`:'';
+  return hdr('Produksi & kasir (POS)','Catat produksi harian, jual lewat POS, dan lihat stok donat berkurang otomatis dengan notifikasi berbasis jam 17.00.')+
+  `<div class="grid"><div class="kpi"><small>Donat polos di etalase</small><b class="num">${S.etalase}</b><small>titik pemisah dorong–tarik</small></div><div class="kpi"><small>Terjual hari ini</small><b class="num">${S.sales.qty} donat</b><small>${rp(S.sales.rev)}</small></div><div class="kpi"><small>Simulasi jam</small><div class="chips" style="margin-top:4px"><button class="chip ${pre?'on':''}" data-a="jam" data-j="pagi">Sebelum 17.00</button><button class="chip ${pre?'':'on'}" data-a="jam" data-j="sore">Setelah 17.00</button></div></div></div>${warn}
+  <div class="grid2"><div class="card"><h2>Catat produksi harian</h2><form class="f" data-f="catat"><label>Jumlah adonan<input type="number" name="a" min="1" value="2" required></label><label>Hasil donat<input type="number" name="d" min="1" value="48" required></label><button class="btn primary" type="submit" ${pre?'':'disabled'}>Simpan</button></form><p class="muted sm" style="margin-top:6px">${pre?'Pemakaian bahan dihitung otomatis dari resep dan mengurangi stok bahan.':'Pembuatan adonan ditutup setelah pukul 17.00.'}</p></div>
+  <div class="card"><h2>POS</h2><div class="pos">${VARIAN.map((v,i)=>`<div class="item"><b>${v.n}</b><span class="muted sm">${rp(v.h)}</span><div class="row"><button class="btn sm" data-a="pos" data-i="${i}" data-d="-1" aria-label="Kurangi ${v.n}">−</button><b class="num" style="min-width:20px;text-align:center">${S.cart[i]||0}</b><button class="btn sm" data-a="pos" data-i="${i}" data-d="1" aria-label="Tambah ${v.n}">+</button></div></div>`).join('')}</div>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><b class="num">${qn} donat · ${rp(tot)}</b><button class="btn primary" data-a="bayar" ${qn?'':'disabled'}>Bayar</button></div></div></div>
+  ${S.transfers.length?`<div class="card"><h2>Transfer antaroutlet</h2>${S.transfers.map(t=>`<div class="alert">${esc(t)}</div>`).join('')}</div>`:''}`;
+},
+pengguna(){
+  const mods=MODS.map(m=>m);
+  return hdr('Pengguna & akses','Identifikasi, otentikasi, dan otorisasi berbasis peran (RBAC).')+
+  `<div class="grid2"><div class="card"><h2>Kebijakan keamanan</h2><div class="list" style="margin-top:8px;gap:8px">
+   <div><b>Identifikasi</b><div class="sm muted">ID pengguna unik per orang. Akun pemasok dibuat Admin dan terikat ke satu pemasok.</div></div>
+   <div><b>Otentikasi</b><div class="sm muted">Kata sandi disimpan sebagai hash bcrypt. OTP 6 digit wajib untuk Admin, Owner, dan Pemasok. Akun dikunci setelah 3 kali salah. Sesi berakhir setelah 15 menit tidak aktif.</div></div>
+   <div><b>Otorisasi</b><div class="sm muted">Menu dan tombol mengikuti matriks peran. Setiap login, ubah data, dan persetujuan masuk log aktivitas.</div></div></div></div>
+  <div class="card"><h2>Tambah pengguna</h2><form class="f" data-f="mkuser"><label>ID pengguna<input name="id" required></label><label>Nama<input name="n" required></label><label>Peran<select name="r">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><button class="btn primary" type="submit">Tambah</button></form><p class="muted sm" style="margin-top:6px">Kata sandi awal dibuat acak, disimpan sebagai hash, dan wajib diganti saat login pertama.</p></div></div>
+  <div class="card"><h2>Daftar pengguna</h2><div class="tw"><table><thead><tr><th>Pengguna</th><th>Peran</th><th>Kata sandi</th><th>OTP</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.users.map(u=>`<tr><td><b>${esc(u.id)}</b><div class="sm muted">${esc(u.nama)}</div></td><td>${ROLES[u.role]}</td><td class="sm muted num">$2b$12$${btoa(u.id).slice(0,12)}…</td><td>${pill(u.mfa?'ok':'mut',u.mfa?'Wajib':'Tidak')}</td><td>${pill(u.aktif?'ok':'bad',u.aktif?'Aktif':'Nonaktif')}</td><td><button class="btn sm" data-a="utoggle" data-id="${esc(u.id)}">${u.aktif?'Nonaktifkan':'Aktifkan'}</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Matriks hak akses</h2><p class="muted sm">C buat · R lihat · U ubah atau setujui · D hapus</p><div class="tw"><table><thead><tr><th>Modul</th>${Object.values(ROLES).map(r=>`<th class="perm">${r.split(' (')[0].replace(' & Distribusi','').replace('Karyawan ','')}</th>`).join('')}</tr></thead><tbody>
+  ${mods.map(m=>`<tr><td>${m.t}</td>${Object.keys(ROLES).map(r=>`<td class="perm">${RBAC[m.k][r]||'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+},
+log(){
+  const q=S.logq.toLowerCase();
+  const rows=S.logs.filter(l=>!q||(l.u+l.a+l.r).toLowerCase().includes(q));
+  return hdr('Log aktivitas','Jejak login, perubahan data, dan persetujuan. Hanya Admin dan Owner yang bisa melihat.')+
+  `<div class="card"><label style="max-width:320px">Cari log<input data-c="logq" value="${esc(S.logq)}" placeholder="pengguna atau aktivitas, lalu Enter"></label><div class="tw"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Peran</th><th>Aktivitas</th></tr></thead><tbody>
+  ${rows.map(l=>`<tr><td class="num" style="white-space:nowrap">${l.t}</td><td>${esc(l.u)}</td><td>${l.r}</td><td>${esc(l.a)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Tidak ada log yang cocok.</td></tr>'}</tbody></table></div></div>`;
+}};
+
+/* ====== Login & shell ====== */
+const logo='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="var(--accent)"/><circle cx="17" cy="17" r="5" fill="var(--surface)"/><g fill="var(--y)"><rect x="9" y="9" width="4" height="1.8" rx=".9" transform="rotate(-30 11 10)"/><rect x="20" y="8" width="4" height="1.8" rx=".9" transform="rotate(25 22 9)"/><rect x="22" y="21" width="4" height="1.8" rx=".9" transform="rotate(-40 24 22)"/><rect x="8" y="21" width="4" height="1.8" rx=".9" transform="rotate(35 10 22)"/></g></svg>';
+function loginView(){
+  const msg=S.msg?`<div class="err" role="alert">${S.msg}</div>`:'';
+  const head=`<div class="brand">${logo}<div><b>Lagut SCM</b><span>Donat Kentang Lagut</span></div></div>`;
+  if(S.step==='otp')return `<div class="login card">${head}<h2>Verifikasi OTP</h2><p class="muted">Kode 6 digit dikirim ke kontak terdaftar milik <b>${esc(S.pend.id)}</b>.</p><div class="note">Prototipe: kode OTP demo adalah <b>${OTP}</b></div>${msg}
+   <form data-f="otp" class="f" style="grid-template-columns:1fr"><label>Kode OTP<input id="otp" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required></label><button class="btn primary" type="submit">Verifikasi</button><button type="button" class="btn" data-a="cancelotp">Kembali</button></form></div>`;
+  return `<div class="login card">${head}<h2>Masuk</h2>${msg}
+   <form data-f="login" class="f" style="grid-template-columns:1fr"><label>ID pengguna<input id="lu" name="u" autocomplete="username" required></label><label>Kata sandi<input id="lp" name="p" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Masuk</button></form>
+   <div class="note">Prototipe dengan data contoh. Kata sandi semua akun demo: <b>${PW}</b>. Pilih akun untuk mengisi form:</div>
+   <div class="demo">${S.users.map(u=>`<button class="chip" data-a="fill" data-u="${esc(u.id)}">${ROLES[u.role].split(' (')[0].replace(' & Distribusi','').replace('Karyawan ','')}</button>`).join('')}</div></div>`;
+}
+function shell(){
+  const items=MODS.filter(m=>can(m.k,'R'));
+  if(!can(S.page,'R'))S.page=items[0].k;
+  return `<div class="shell"><aside class="side card"><div class="brand">${logo}<div><b>Lagut SCM</b><span>Donat Kentang Lagut</span></div></div>
+  <nav class="nav" aria-label="Menu utama">${items.map(m=>`<button class="navb ${S.page===m.k?'on':''}" data-a="nav" data-p="${m.k}">${m.t}</button>`).join('')}</nav>
+  <div class="who"><div><b>${esc(S.user.nama)}</b><span class="sm muted">${ROLES[S.role]}</span></div>
+   <label>Mode demo: ganti peran<select data-c="demorole">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${S.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
+   <span class="sm muted">Sesi berakhir setelah 15 menit tidak aktif.</span><button class="btn" data-a="logout">Keluar</button></div></aside><main>${PAGES[S.page]()}</main></div>`;
+}
+function render(){document.getElementById('app').innerHTML=S.user?shell():loginView()}
+
+/* ====== Aksi ====== */
+function start(u){S.user=u;S.role=u.role;S.step='cred';S.fails=0;S.msg='';S.page=MODS.find(m=>can(m.k,'R')).k}
+function act(a,el){
+  const d=el.dataset;
+  if(a==='nav'){S.page=d.p}
+  else if(a==='fill'){document.getElementById('lu').value=d.u;document.getElementById('lp').value=PW;return}
+  else if(a==='cancelotp'){S.step='cred';S.msg=''}
+  else if(a==='logout'){log('Logout');S.user=null;S.role=null}
+  else if(a==='abc'){S.abc=d.k}
+  else if(a==='track'){S.track=d.id}
+  else if(a==='jam'){S.jam=d.j}
+  else if(a==='mkpr'){
+    const b=bhn(d.b);S.pr.unshift({id:'PR-2612-'+String(S.pr.length+1).padStart(3,'0'),sup:b.sup,tgl:'06 Des 2026',status:0,po:null,items:[{b:b.id,q:+d.q}]});
+    log(`Membuat ${S.pr[0].id} (${b.nama} ${d.q} ${b.sat})`);toast('PR dibuat, menunggu persetujuan Owner')}
+  else if(a==='mkprmrp'){
+    const g={};BAHAN.forEach(b=>{const n=Math.max(0,Math.ceil(b.bom*Math.ceil(es(S.alpha)[HIST.length]/BATCH)*S.hor+b.ss-b.stok));if(n>0)(g[b.sup]=g[b.sup]||[]).push({b:b.id,q:n})});
+    const k=Object.keys(g);if(!k.length){toast('Tidak ada kebutuhan bersih, stok mencukupi');return}
+    k.forEach(s=>{S.pr.unshift({id:'PR-2612-'+String(S.pr.length+1).padStart(3,'0'),sup:s,tgl:'06 Des 2026',status:0,po:null,items:g[s]})});
+    log(`Membuat ${k.length} PR dari MRP ${S.hor} hari`);toast(k.length+' PR dibuat dari kebutuhan bersih')}
+  else if(a==='adv'){
+    const p=S.pr.find(x=>x.id===d.id);
+    if(p.status===0){p.po='PO-2612-'+String(12+S.pr.length).padStart(3,'0');log(`Menyetujui ${p.id}, ${p.po} terbit`)}
+    if(p.status===1)log(`Konfirmasi pengiriman ${p.po}`);
+    if(p.status===2){p.items.forEach(i=>{bhn(i.b).stok+=i.q});log(`Menerima barang ${p.po}, stok diperbarui`)}
+    p.status++;toast('Status diperbarui')}
+  else if(a==='vmi'){S.vmi[d.b]=!S.vmi[d.b];log('VMI '+bhn(d.b).nama+(S.vmi[d.b]?' diaktifkan':' dinonaktifkan'))}
+  else if(a==='vmifill'){bhn(d.b).stok+=+d.q;log(`Isi ulang VMI ${bhn(d.b).nama} ${d.q}`);toast('Stok diisi ulang')}
+  else if(a==='kirim'){
+    const r=S.reqs.find(x=>x.id===d.id);
+    const short=r.items.find(i=>bhn(i.b).stok<i.minta);
+    if(short){toast('Stok gudang '+bhn(short.b).nama+' tidak cukup');return}
+    r.items.forEach(i=>{i.kirim=i.minta;bhn(i.b).stok-=i.minta});r.status=1;log('Mengirim '+r.id);toast('Barang dikirim, stok gudang berkurang')}
+  else if(a==='terima'){
+    const r=S.reqs.find(x=>x.id===d.id);
+    r.items.forEach((i,n)=>{i.terima=+document.getElementById(`tr-${r.id}-${n}`).value});r.status=2;
+    const s=r.items.some(i=>i.kirim!==i.terima);log(`Menerima ${r.id}${s?' (ada selisih)':''}`);toast(s?'Diterima, selisih tercatat':'Diterima, jumlah sesuai')}
+  else if(a==='pos'){const i=d.i,v=(S.cart[i]||0)+ +d.d;S.cart[i]=Math.max(0,v)}
+  else if(a==='bayar'){
+    const q=Object.values(S.cart).reduce((s,x)=>s+x,0),t=Object.entries(S.cart).reduce((s,[i,x])=>s+x*VARIAN[i].h,0);
+    if(q>S.etalase){toast('Donat polos di etalase tidak cukup');return}
+    S.etalase-=q;S.sales.qty+=q;S.sales.rev+=t;S.cart={};log(`Transaksi POS ${q} donat, ${rp(t)}`);toast('Transaksi tersimpan, stok donat berkurang')}
+  else if(a==='transfer'){S.transfers.unshift('Outlet 1 meminta donat matang dari Outlet terdekat, '+now());log('Mencatat permintaan transfer antaroutlet');toast('Permintaan transfer dicatat')}
+  else if(a==='utoggle'){const u=S.users.find(x=>x.id===d.id);if(u.id===S.user.id){toast('Akun yang sedang dipakai tidak bisa dinonaktifkan');return}u.aktif=!u.aktif;log((u.aktif?'Mengaktifkan ':'Menonaktifkan ')+u.id)}
+  render();
+}
+function sub(f,form){
+  const v=Object.fromEntries(new FormData(form));
+  if(f==='login'){
+    const u=S.users.find(x=>x.id===v.u.trim());
+    if(S.fails>=3){S.msg='Akun dikunci 5 menit setelah 3 kali salah. Muat ulang prototipe untuk mencoba lagi.';render();return}
+    if(!u||v.p!==PW){S.fails++;S.msg=S.fails>=3?'Akun dikunci 5 menit setelah 3 kali salah. Muat ulang prototipe untuk mencoba lagi.':`ID atau kata sandi salah (${S.fails} dari 3).`;render();return}
+    if(!u.aktif){S.msg='Akun nonaktif. Hubungi Admin.';render();return}
+    if(u.mfa){S.pend=u;S.step='otp';S.msg=''}else{start(u);log('Login berhasil')}
+    render();return}
+  if(f==='otp'){
+    if(v.otp!==OTP){S.msg='Kode OTP salah.';render();return}
+    const u=S.pend;start(u);log('Login berhasil (OTP terverifikasi)');render();return}
+  if(f==='evaluasi'){
+    const s=supOf(v.s);['k','h','t','l'].forEach(x=>s[x]=+v[x]);log(`Mengevaluasi ${s.nama}, skor ${score(s).toFixed(1)}`);toast('Evaluasi tersimpan')}
+  if(f==='addsup'){S.sup.push({id:'S0'+(S.sup.length+1),nama:v.n,item:v.i,k:70,h:70,t:70,l:70});log('Menambah pemasok '+v.n);toast('Pemasok ditambahkan')}
+  if(f==='mutasi'){
+    const b=bhn(v.b),q=+v.q;
+    if(v.j==='out'&&q>b.stok){toast('Pengeluaran melebihi stok');return}
+    b.stok+=v.j==='in'?q:-q;log(`${v.j==='in'?'Penerimaan':'Pengeluaran'} ${b.nama} ${q} ${b.sat}${v.c?' ('+v.c+')':''}`);toast('Mutasi stok tercatat')}
+  if(f==='newreq'){
+    const n=S.reqs.length+1;S.reqs.unshift({id:'RQ-0612-0'+n,outlet:S.user.outlet,jenis:v.j,tgl:'06 Des',status:0,items:[{b:v.b,minta:+v.q,kirim:null,terima:null}]});
+    S.track=S.reqs[0].id;log(`Request ${v.j.toLowerCase()} ${S.reqs[0].id}`);toast('Request dikirim ke gudang')}
+  if(f==='catat'){
+    const a=+v.a,dn=+v.d;BAHAN.forEach(b=>{b.stok=Math.max(0,+(b.stok-b.bom*a).toFixed(2))});S.etalase+=dn;
+    log(`Mencatat produksi ${a} adonan, ${dn} donat`);toast('Produksi dicatat, stok bahan diperbarui otomatis')}
+  if(f==='mkuser'){
+    if(S.users.some(u=>u.id===v.id)){toast('ID pengguna sudah dipakai');return}
+    S.users.push({id:v.id,nama:v.n,role:v.r,aktif:true,mfa:['admin','owner','pemasok'].includes(v.r),outlet:'Outlet 1',sup:'S01'});log(`Membuat pengguna ${v.id} (${ROLES[v.r]})`);toast('Pengguna dibuat')}
+  render();
+}
+function chg(c,el){
+  if(c==='alpha'){S.alpha=+el.value}
+  else if(c==='hor'){S.hor=+el.value}
+  else if(c==='logq'){S.logq=el.value}
+  else if(c==='demorole'){const u=S.users.find(x=>x.role===el.value&&x.aktif);if(!u){toast('Tidak ada akun aktif untuk peran ini');render();return}start(u);log('Mode demo: berganti ke peran '+ROLES[u.role])}
+  else if(c==='evsel'){const s=supOf(el.value);const f=el.form;['k','h','t','l'].forEach(x=>{f.elements[x].value=s[x];document.getElementById('o-'+x).textContent=s[x]});evalPreview(f);return}
+  render();
+}
+function evalPreview(f){const s={k:+f.elements.k.value,h:+f.elements.h.value,t:+f.elements.t.value,l:+f.elements.l.value};document.getElementById('evscore').textContent=score(s).toFixed(1).replace('.',',')}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el)});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(f){e.preventDefault();sub(f.dataset.f,f)}});
+document.addEventListener('input',e=>{
+  const o=e.target.dataset.out;if(o)document.getElementById(o).textContent=e.target.value;
+  const f=e.target.closest('form[data-f="evaluasi"]');if(f&&e.target.type==='range')evalPreview(f)});
+document.addEventListener('change',e=>{if(e.target.dataset.c)chg(e.target.dataset.c,e.target)});
+render();
+</script>
+
+</body>
+</html>
